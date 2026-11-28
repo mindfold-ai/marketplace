@@ -55,7 +55,9 @@ case <-ctx.Done():
 
 shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 defer cancel()
-_ = srv.Shutdown(shutdownCtx) // drains in-flight requests; goroutines joined per ownership rules
+if err := srv.Shutdown(shutdownCtx); err != nil {
+    slog.Error("graceful shutdown failed", "err", err) // in-flight requests force-closed
+} // drains in-flight requests; goroutines joined per ownership rules
 ```
 
 Every long-running server gets this lifecycle: signal context, `Shutdown`

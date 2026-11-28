@@ -18,7 +18,7 @@ a complete policy you prune and specialize, not a form you write from zero.
 
 Core engineering policies for Go programs (CLI tools and long-running services):
 
-- [Directory Structure](./backend/directory-structure.md) - `cmd/` + `internal/` layout, dependency direction, interface placement
+- [Directory Structure](./backend/directory-structure.md) - `cmd/` + `internal/` layout, dependency direction, interface placement, package design
 - [Error Handling](./backend/error-handling.md) - sentinel errors, classification, boundary sanitization
 - [Context & Concurrency](./backend/context-concurrency.md) - context propagation, mutex scope, goroutine ownership
 - [Testing](./backend/testing.md) - table-driven tests, mocks over interfaces, test-enforced boundaries

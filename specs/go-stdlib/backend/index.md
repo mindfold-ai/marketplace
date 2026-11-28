@@ -16,7 +16,7 @@
 
 | File | Description | When to Read |
 | ---- | ----------- | ------------ |
-| [directory-structure.md](./directory-structure.md) | `cmd/` + `internal/` layout, dependency direction, interface placement | Creating a package, moving code between layers |
+| [directory-structure.md](./directory-structure.md) | `cmd/` + `internal/` layout, dependency direction, interface placement, package design | Creating a package, moving code between layers, exporting an identifier |
 | [error-handling.md](./error-handling.md) | Sentinel errors, classification, boundary sanitization | Error handling decisions, new failure paths |
 | [context-concurrency.md](./context-concurrency.md) | Context propagation, mutex scope, goroutine ownership | Any concurrency, any goroutine, any mutex |
 | [testing.md](./testing.md) | Table-driven tests, mocks over interfaces, test-enforced boundaries | Writing any test, pinning a behavior |
@@ -37,6 +37,7 @@
 | Where does a new package go | [directory-structure.md](./directory-structure.md) |
 | Where is the interface defined | [directory-structure.md](./directory-structure.md) |
 | Which layer may import which | [directory-structure.md](./directory-structure.md) |
+| Keep a package modular, export discipline | [directory-structure.md](./directory-structure.md) |
 | Naming a package / type / file | [directory-structure.md](./directory-structure.md) |
 
 ### Errors

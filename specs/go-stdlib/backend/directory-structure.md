@@ -89,6 +89,64 @@ type Client struct{ /* 30 methods, 12 fields */ } // consumers import db and tak
 
 ---
 
+## Package Design (modularity rules)
+
+Layout says where code lives; these rules keep each package modular.
+
+### Exported surface is API
+
+- Every export is a maintenance contract: before exporting, answer "which
+  package outside this one consumes it?" Default to unexported; export when
+  another layer genuinely needs it.
+- Changing an exported signature is a breaking change for consumers - treat
+  it with the same care as a dependency upgrade, and pin it with tests.
+
+### One concept per package
+
+- A package owns one concern. When the doc comment and the file list tell two
+  different stories, split.
+- Split signals: the name needs an "and" (`storagecache`), tests need two
+  unrelated setups to cover one package, or an import cycle is looming.
+- Do NOT split preemptively. One 8-file package serving one concern is
+  healthier than two 4-file packages coupled to each other - merging later
+  is cheap, untangling is not.
+
+### Accept interfaces, return structs
+
+```go
+// GOOD - the caller hands you a narrow interface; you return a concrete
+// type so consumers keep full access without inheriting your abstraction.
+func NewEngine(store KVStore) *Engine
+
+// FORBIDDEN - returning an interface pins the surface at birth and
+// forecloses the consumer-side interface pattern (see Interface Placement).
+func NewEngine(store KVStore) KVEngine
+```
+
+### Functional options for constructor configuration
+
+```go
+type Option func(*Client)
+
+// WithReqGap overrides the request gap; zero is valid (tests use it).
+func WithReqGap(d time.Duration) Option { return func(c *Client) { c.gap = d } }
+
+func NewClient(baseURL string, opts ...Option) *Client {
+    c := &Client{baseURL: baseURL, gap: defaultGap} // required args positional, sane defaults
+    for _, opt := range opts {
+        opt(c)
+    }
+    return c
+}
+```
+
+- Required parameters stay positional; options cover optional configuration
+  only. An option value of zero must mean "disable", never "unset".
+- Past ~5 options, or when options must be validated together, switch to a
+  config struct - the idiom serves clarity, not line count.
+
+---
+
 ## Naming Conventions
 
 | Thing | Rule | Example |
