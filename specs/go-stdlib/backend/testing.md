@@ -9,25 +9,25 @@
 
 ```go
 // REQUIRED - Test<Subject>_<Behavior>, one behavior per test.
-func TestGet_NonRetryable4xxReturnsAfterOneAttempt(t *testing.T)
-func TestSearchPosts_TagLimitFallback(t *testing.T)
+func TestFetch_NonRetryable4xxReturnsAfterOneAttempt(t *testing.T)
+func TestQuery_TooManyTermsFallsBackToScan(t *testing.T)
 
 // REQUIRED - table-driven for logic with input/output variations.
-func TestScan_TermClassification(t *testing.T) {
+func TestParsePriority(t *testing.T) {
     tests := []struct {
         name string
         in   string
-        want termClass
+        want priority
     }{
-        {"metatag is free", "order:random", classMeta},
-        {"colon tag is content", "honkai:_star_rail", classContent},
-        {"wildcard refused", "a*", classRefused},
+        {"explicit level", "critical", priorityCritical},
+        {"numeric alias", "p0", priorityCritical},
+        {"unknown refused", "asap", priorityDefault},
     }
     for _, tt := range tests {
         t.Run(tt.name, func(t *testing.T) {
-            got := classify(tt.in)
+            got := parsePriority(tt.in)
             if got != tt.want {
-                t.Fatalf("classify(%q) = %v, want %v", tt.in, got, tt.want)
+                t.Fatalf("parsePriority(%q) = %v, want %v", tt.in, got, tt.want)
             }
         })
     }
@@ -51,21 +51,21 @@ implementing the interface the consumer declared (see
 
 ```go
 // File: internal/service/service_test.go - the mock lives with its consumer.
-type mockFetcher struct {
-    tags []byte
-    err  error
+type mockStore struct {
+    records []byte
+    err     error
 }
 
-func (m *mockFetcher) FetchTags(ctx context.Context, p map[string]string) ([]byte, error) {
-    return m.tags, m.err
+func (m *mockStore) FindByEmail(ctx context.Context, email string) ([]byte, error) {
+    return m.records, m.err
 }
 ```
 
 - No mock-generation framework, no shared `mocks` package - a mock you can
   read in ten lines keeps tests honest.
 - A mock may record calls (`calls []string`) when the test asserts
-  *interaction* (e.g., "the site-count request fired exactly once"), not just
-  output.
+  *interaction* (e.g., "the shared warm-up request fired exactly once"), not
+  just output.
 
 ---
 
@@ -79,12 +79,13 @@ srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.R
     w.WriteHeader(http.StatusServiceUnavailable)
 }))
 defer srv.Close()
-client := api.NewClient(srv.URL, api.WithReqGap(0))
+client := api.NewClient(srv.URL, api.WithTestThrottle()) // test-only option: zero gap, zero backoffs
 ```
 
-- Every api-layer test disables real throttling (`WithReqGap(0)` and zeroed
-  backoff fields). **No test sleeps.** The one exception is a deliberately
-  short `Retry-After` proving the header path.
+- The client (or any throttled dependency) exposes a **test-only option** that
+  disables real throttling - zero request gap, zero backoffs - so no api-layer
+  test sleeps. **No test sleeps.** The one exception is a deliberately short
+  `Retry-After` proving the header path.
 - The handler asserts on the *request* (method, path, params, headers) -
   that is the contract the test pins.
 

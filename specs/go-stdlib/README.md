@@ -24,8 +24,9 @@ Core engineering policies for Go programs (CLI tools and long-running services):
 - [Testing](./backend/testing.md) - table-driven tests, mocks over interfaces, test-enforced boundaries
 - [Logging](./backend/logging.md) - `slog`, stdout discipline, credential hygiene in logs
 - [Build & Versioning](./backend/build-versioning.md) - ldflags injection, reproducible builds, toolchain pinning
-- [HTTP API](./backend/http-api.md) - stdlib `ServeMux`, the single outbound choke point, timeouts, retry classes
+- [HTTP API](./backend/http-api.md) - stdlib `ServeMux`, the single outbound choke point, timeouts, graceful shutdown
 - [Storage](./backend/storage.md) - SQL/embedded decision table (delete for pure CLI tools)
+- [Quality Checklist](./backend/quality.md) - pre-commit gates and checklist
 
 ### [Shared](./shared/index.md)
 
@@ -74,7 +75,9 @@ each affected file carries a decision table with a recommended default.
 Work through these once; they take under an hour and make the specs yours:
 
 1. **Prune what does not apply.** Pure CLI tool with no database -> delete
-   `backend/storage.md` (and its row in `backend/index.md`). No outbound HTTP ->
+   `backend/storage.md` AND every reference to it: its row in
+   `backend/index.md`, its row in the Tech Stack table above, and the cgo
+   cross-reference in `shared/dependency-versions.md`. No outbound HTTP ->
    trim the choke-point sections of `backend/http-api.md`.
 2. **Rename the spec root if you use package-scoped specs.** Trellis injects
    `.trellis/spec/<package>/<layer>/` by directory name. A monorepo with

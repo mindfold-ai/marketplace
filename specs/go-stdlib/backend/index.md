@@ -64,6 +64,33 @@
 | Mock an upstream dependency | [testing.md](./testing.md) |
 | Pin a behavioral contract | [testing.md](./testing.md) |
 
+### Logging
+
+| Task | File |
+| ---- | ---- |
+| Add any log statement | [logging.md](./logging.md) |
+| New server/daemon process | [logging.md](./logging.md) |
+
+### HTTP
+
+| Task | File |
+| ---- | ---- |
+| Add an inbound route | [http-api.md](./http-api.md) |
+| Add an outbound request | [http-api.md](./http-api.md) |
+| Long-running server lifecycle | [http-api.md](./http-api.md) |
+
+### Release & CI
+
+| Task | File |
+| ---- | ---- |
+| Release, version bump, go.mod toolchain | [build-versioning.md](./build-versioning.md) |
+| Before every commit | [quality.md](./quality.md) |
+| Database/schema work | [storage.md](./storage.md) |
+
+---
+
+**Language**: All documentation must be written in **English**.
+
 ---
 
 ## Pre-Development Checklist

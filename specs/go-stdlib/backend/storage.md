@@ -13,8 +13,8 @@ whichever library a tutorial used:
 
 | Need | Default | Alternatives | Notes |
 | ---- | ------- | ------------ | ----- |
-| SQL, schema-first | `database/sql` + **sqlc** (generate typed queries from SQL) | pgx (Postgres-native features), GORM (active-record style), ent (graph modeling) | sqlc keeps SQL as SQL and errors at compile time |
-| Postgres-specific (LISTEN/NOTIFY, arrays) | **pgx** as driver under `database/sql` | - | driver-level features stay available |
+| SQL, schema-first | `database/sql` + **sqlc** (generate typed queries from SQL) | GORM (active-record style), ent (graph modeling) | sqlc keeps SQL as SQL and errors at compile time |
+| Postgres-specific features (LISTEN/NOTIFY, COPY) | **pgx native API** (`pgxpool`) | - | these are NOT reachable through `database/sql` - stdlib driver mode covers plain queries only; use `database/sql` + pgx driver when plain queries suffice |
 | Embedded single-file DB | **modernc.org/sqlite** (pure Go) | mattn/go-sqlite3 (cgo - blocks CGO_ENABLED=0) | pure-Go driver preserves static builds & cross-compilation |
 | Embedded KV | **bbolt** | badger (larger writes, LSMT) | single-writer; fine for config/state |
 | Cache / ephemeral | in-process map + mutex/TTL | - | no external dependency until measured need |
@@ -30,18 +30,22 @@ driver, the reason, and the migration strategy.
 ```go
 // GOOD - explicit columns, context-aware, rows closed.
 rows, err := db.QueryContext(ctx,
-    "SELECT id, name, post_count FROM tags WHERE name = ANY($1)", names)
+    "SELECT id, name, price FROM products WHERE sku = ANY($1)", skus)
 if err != nil {
-    return fmt.Errorf("query tags: %w", err)
+    return fmt.Errorf("query products: %w", err)
 }
 defer rows.Close()
 
 // FORBIDDEN - SELECT * then scan by position; schema drift breaks silently.
-rows, err := db.QueryContext(ctx, "SELECT * FROM tags")
+rows, err := db.QueryContext(ctx, "SELECT * FROM products")
 
 // FORBIDDEN - fmt-built SQL.
-q := fmt.Sprintf("SELECT * FROM tags WHERE name = '%s'", name) // injection
+q := fmt.Sprintf("SELECT * FROM products WHERE sku = '%s'", sku) // injection
 ```
+
+Slice arguments to `ANY($1)` are driver-dependent: pgx passes `[]string`
+natively, `lib/pq` needs `pq.Array(skus)`. State the driver in the store's
+doc comment (see the Decision Table).
 
 - Queries live in one place per store type (generated `*.sql.go` from sqlc,
   or constants) - not inline in business logic.

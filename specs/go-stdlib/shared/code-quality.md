@@ -11,18 +11,19 @@ This is both Go convention (`go vet`, pkg.go.dev) and the project's contract:
 
 ```go
 // GOOD - states the responsibility and the contract, not the signature.
-// Client is the single choke point for all outbound Danbooru requests.
+// Client is the single choke point for all outbound API requests.
 // It owns rate limiting, credential injection, retry classification, and
 // error sanitization; nothing else in the codebase performs HTTP requests.
 type Client struct { /* ... */ }
 
-// FetchTags resolves tag names through the search[name_normalize] endpoint,
-// which - unlike search[name] - accepts a comma-separated list in one request.
-func (c *Client) FetchTags(ctx context.Context, names []string) ([]Tag, error)
+// ResolveEmails normalizes and resolves a batch of addresses through the
+// batch endpoint - one request for the whole list, unlike the single-name
+// lookup it wraps.
+func (c *Client) ResolveEmails(ctx context.Context, emails []string) ([]Contact, error)
 
 // FORBIDDEN - restates the name, adds nothing.
-// FetchTags fetches tags.
-func (c *Client) FetchTags(...) (...)
+// ResolveEmails resolves emails.
+func (c *Client) ResolveEmails(...) (...)
 
 // FORBIDDEN - exported, undocumented.
 func NewRegistry() *Registry

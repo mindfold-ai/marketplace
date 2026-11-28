@@ -73,14 +73,14 @@ Interfaces (defined at consumer side):
 
 ```go
 // GOOD - the consumer defines the narrow interface it needs.
-// File: internal/service/fetcher.go (package service)
-type TagFetcher interface {
-    FetchTags(ctx context.Context, params map[string]string) ([]byte, error)
+// File: internal/service/store.go (package service)
+type UserRepository interface {
+    FindByEmail(ctx context.Context, email string) ([]byte, error)
 }
 
 // BAD - the implementation forces every consumer to know its full surface.
-// File: internal/api/client.go (package api)
-type Client struct{ /* 30 methods, 12 fields */ } // consumers import api and take *Client
+// File: internal/db/client.go (package db)
+type Client struct{ /* 30 methods, 12 fields */ } // consumers import db and take *Client
 ```
 
 - Interfaces stay small (1-3 methods) and grow at the consumer.
@@ -93,14 +93,15 @@ type Client struct{ /* 30 methods, 12 fields */ } // consumers import api and ta
 
 | Thing | Rule | Example |
 | ----- | ---- | ------- |
-| Package name | short, lowercase, singular, no underscores | `api`, `service`, `vocab` |
-| File name | lowercase, underscores between words | `rate_limit.go`, `tag_info.go` |
-| Interface | behavior noun, `-er` suffix when natural | `TagFetcher`, `Store` |
+| Package name | short, lowercase, singular, no underscores | `api`, `service`, `catalog` |
+| File name | lowercase, underscores between words | `rate_limit.go`, `user_profile.go` |
+| Interface | behavior noun, `-er` suffix when natural | `UserRepository`, `Store` |
 | Test file | mirrored name + `_test.go` | `client.go` -> `client_test.go` |
-| Test func | `TestXxx_Behavior` | `TestGet_RetriesExhaustedErrors` |
+| Test func | `TestXxx_Behavior` | `TestFetch_RetriesExhaustedErrors` |
 
 - Avoid `internal/pkg/`, `internal/lib/`, `internal/models/` - names that say
-  nothing. Name for what the code *is* (`vocab`), not what it *holds* (`models`).
+  nothing. Name for what the code *is* (`catalog`), not what it *holds*
+  (`models`).
 - One `package main` per binary under `cmd/`; shared code it needs is lifted
   into `internal/`, never duplicated between binaries.
 

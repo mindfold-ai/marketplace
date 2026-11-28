@@ -30,7 +30,7 @@
       "type": "spec",
       "name": "Go (stdlib-first CLI & services)",
       "description": "Production Go guidelines for CLI tools and backend services built standard-library-first: net/http, encoding/json, slog, sentinel errors, table-driven tests, reproducible builds",
-      "path": "specs/go",
+      "path": "specs/go-stdlib",
       "tags": ["go", "golang", "stdlib", "cli", "backend", "services"]
     },
     {

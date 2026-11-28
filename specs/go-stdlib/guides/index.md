@@ -52,3 +52,7 @@ These guides help you **ask the right questions before coding**.
 - [ ] Multiple branches update the same derived state from a `kind` / `action` value
 
 -> Read [Code Reuse Thinking Guide](./code-reuse-thinking-guide.md)
+
+---
+
+**Language**: All documentation must be written in **English**.

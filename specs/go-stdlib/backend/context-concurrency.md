@@ -8,7 +8,7 @@
 
 ```go
 // GOOD - ctx is the first parameter of every I/O-taking function.
-func (s *Service) Fetch(ctx context.Context, name string) (*Tag, error)
+func (s *Service) Fetch(ctx context.Context, name string) (*Record, error)
 
 // FORBIDDEN - storing ctx in a struct field.
 type Service struct {
@@ -133,7 +133,7 @@ the second call's total wait is bounded.
 **Cause**: `go` without a cancel/join path (see Goroutine Ownership).
 
 **Fix**: `errgroup` + derived context; pin with a test asserting zero leaked
-goroutines after N requests (`runtime.NumGoroutine` before/after, with slack).
+goroutines after N requests (`runtime.NumGoroutine` before/after with slack - or goleak in TestMain for flake-sensitive sites).
 
 ### Cancellation retried anyway
 

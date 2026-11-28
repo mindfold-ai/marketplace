@@ -48,3 +48,17 @@
    [backend/error-handling.md](../backend/error-handling.md)
 3. Payload shape changed unintentionally -> byte-identical test missing; see
    [backend/testing.md](../backend/testing.md)
+
+---
+
+## Adding a New Pitfall
+
+Document it in the format [go-pitfalls.md](./go-pitfalls.md) uses -
+**Symptom / Cause / Fix** with code, plus **Pin it**: the named test that
+catches the regression whenever one can exist. A pitfall without a pin is a
+warning; a pitfall with a pin is an enforced contract. Add the entry to this
+index's Issue Index table, with its category and severity.
+
+---
+
+**Language**: All documentation must be written in **English**.

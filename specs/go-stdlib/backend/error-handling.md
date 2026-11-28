@@ -14,13 +14,15 @@
 // File: internal/app/errors.go (leaf package, imports nothing internal)
 var ErrUpstreamUnavailable = errors.New("upstream unavailable")
 
-// GOOD - a typed wrapper matches a sentinel through Unwrap.
+// GOOD - a typed wrapper matches a sentinel via Is, and KEEPS the cause
+// chain via Unwrap so errors.Is(err, context.Canceled) still works.
 type upstreamError struct{ err error }
 
 func (e *upstreamError) Error() string { return e.err.Error() }
 func (e *upstreamError) Is(target error) bool {
     return target == ErrUpstreamUnavailable
 }
+func (e *upstreamError) Unwrap() error { return e.err } // do not omit
 
 // GOOD - callers branch on identity, never on text.
 if errors.Is(err, app.ErrUpstreamUnavailable) { ... }
@@ -122,14 +124,14 @@ not a convenience.
 
 ---
 
-## Retry & Error Matrix
+## Retry & Error Matrix (canonical - http-api.md summarizes it for the choke point)
 
 **Fill in for your project** (defaults shown are the recommended baseline):
 
 | Condition | Behavior |
 | --------- | -------- |
-| 5xx / network error / 429 | retry with backoff, context-interruptible |
-| 429 with parseable `Retry-After` | header replaces the first backoff, capped |
+| 5xx / network error / 429 (and 421 where applicable) | retry with backoff, context-interruptible |
+| 429 with parseable `Retry-After` | header replaces the first backoff, capped (30s) |
 | retries exhausted (transient class) | wrap in the upstream sentinel; transport layer returns the uniform marked result |
 | context canceled / deadline exceeded | abort immediately: no retry, no fallback, plain error |
 | definitive 4xx | fail after ONE attempt; propagate as-is |
@@ -162,7 +164,7 @@ appears in logs or API payloads.
 credentials into the query string.
 
 **Fix**: sanitize at creation (rebuild the URL, keep the cause chain); pin
-with `TestGet_TransportErrorsOmitCredentials`-style test asserting the key
+with `TestFetch_TransportErrorsOmitCredentials`-style test asserting the key
 never appears in error text.
 
 ### Unbounded upstream bodies in errors

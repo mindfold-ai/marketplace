@@ -95,13 +95,13 @@ func failResult(err error, code string) (result, error) // maps errors -> unifor
 
 ### 6. Tests Required
 
-- `TestGet_UpstreamFailuresAreMarked` - transient marked; 4xx and
+- `TestFetch_UpstreamFailuresAreMarked` - transient marked; 4xx and
   cancellation unmarked
-- `TestGet_NonRetryable4xxReturnsAfterOneAttempt` - one attempt, shrunken
-- `TestGet_ContextCancelAbortsWithoutRetry` - no retry on cancel
+- `TestFetch_NonRetryable4xxReturnsAfterOneAttempt` - one attempt, shrunken
+- `TestFetch_ContextCancelAbortsWithoutRetry` - no retry on cancel
 - `TestTransport_UpstreamFailureIsUniform` - every entry point, mock service
 - `TestChain_UpstreamFailureReachesTheClient` - real chain vs local 503
-- `TestGet_TransportErrorsOmitCredentials` - credential never in text
+- `TestFetch_TransportErrorsOmitCredentials` - credential never in text
 
 ---
 

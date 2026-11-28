@@ -47,6 +47,9 @@ go mod graph | head    # what does it drag in?
 
 **Fill in for your project**: the approved-dependency list (each with a
 one-line reason), so new additions are a review decision against a baseline.
+Seeded with the template's own sanctioned non-stdlib imports:
+`golang.org/x/sync` (errgroup, used by the concurrency guidance) - everything
+else in this template is stdlib.
 
 ---
 
@@ -64,8 +67,9 @@ one-line reason), so new additions are a review decision against a baseline.
 
 ## Version Control Hygiene
 
-- `go.sum` is committed and verified; `GONOSUMCHECK`/`GOFLAGS=-mod=mod`
-  workarounds are forbidden in CI.
+- `go.sum` is committed and verified; `GOSUMDB=off` / `GONOSUMDB` /
+  `GOFLAGS=-mod=mod` workarounds are forbidden in CI (`GOPRIVATE` is the
+  legitimate knob for private modules, not a bypass).
 - Vendor directories: only when a build environment without module cache
   access is a hard requirement - otherwise `go.sum` + module proxy is the
   default.

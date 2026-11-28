@@ -137,7 +137,7 @@ kinds. When you add a new kind, grep for every switch on that kind and add
 the branch - a missing branch must be a loud error (`default` returns an
 error), never a silent default. If the kind set is small and stable, an
 exhaustive-lint configuration (see [code-quality.md](../shared/code-quality.md))
-turns this into a compile-time check.
+turns this into an automated lint check (CI/vet-time, not compile-time).
 
 ---
 

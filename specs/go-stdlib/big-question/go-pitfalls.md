@@ -19,17 +19,26 @@ the interface non-nil.
 
 ```go
 // FORBIDDEN - returns a non-nil interface wrapping a nil pointer.
-func (s *Service) find(name string) *Result { return nil }
 func (s *Service) Find(name string) (Finder, error) {
-    r := s.find(name)
-    return r, nil          // fine
+    r := s.find(name) // *Result; nil when not found
+    return r, nil     // BUG: typed nil boxed into Finder -> err != nil upstream
 }
-func wrap(r *Result) Finder { return r } // typed nil -> non-nil interface
+
+// FORBIDDEN just the same - a helper that hides the boxing.
+func wrap(r *Result) Finder { return r }
 
 // REQUIRED - return a literal nil at the interface boundary.
+func (s *Service) Find(name string) (Finder, error) {
+    r := s.find(name)
+    if r == nil {
+        return nil, nil    // nil interface, not typed nil
+    }
+    return r, nil
+}
+
 func wrap(r *Result) Finder {
     if r == nil {
-        return nil         // nil interface, not typed nil
+        return nil
     }
     return r
 }
@@ -91,9 +100,10 @@ for _, id := range ids {
 // or: go func(id string) { use(id) }(id)
 ```
 
-**Pin it**: any test that fans out over a loop with goroutines inherently
-catches it when values differ per iteration - keep one such test per fan-out
-site.
+**Pin it**: a test that fans out over a loop with goroutines typically
+catches it when values differ per iteration - but under pre-1.22 semantics
+the pin is probabilistic (a goroutine reading its own iteration's value can
+pass flakily), so keep per-iteration binding regardless of the test.
 
 ---
 
@@ -118,9 +128,10 @@ go func() {
 }()
 ```
 
-**Pin it**: a `TestNoGoroutineLeak` helper comparing `runtime.NumGoroutine()`
-before/after N operations (with slack for runtime background goroutines), run
-per new concurrency site.
+**Pin it**: `runtime.NumGoroutine()` before/after N operations (with slack
+for runtime background goroutines) is the zero-dependency pin but is
+notoriously flaky; prefer `go.uber.org/goleak` in `TestMain` for concurrency
+sites that matter. Run one pin per new concurrency site.
 
 ---
 
@@ -154,8 +165,15 @@ for msg := range ch {
 }
 ```
 
-(Go 1.23+ collects unreached `time.After` timers earlier; the allocation
-cost still makes the reusable-timer form the default in hot paths.)
+Version gate, same style as the loop-variable entry: the reusable
+`timer.Reset` form without a drain is safe only when `go.mod` declares
+`go 1.23` or later (new timer semantics: `Reset`/`Stop` discard stale
+values). Under a `go 1.22` module directive the old buffered-channel
+semantics apply - a timer that fired between iterations makes the next
+select take the timeout branch instantly - so either Stop-and-drain after
+each fire or keep `time.After` and accept the allocation. (Go 1.23+ also
+collects unreached `time.After` timers earlier, but the allocation cost
+still makes the reusable form the default in hot paths.)
 
 ---
 
@@ -262,15 +280,15 @@ fields follow Go naming (case-sensitive mismatch with the wire format); an
 exported field without a tag is a rename away from breaking.
 
 ```go
-// FORBIDDEN - PostCount never appears; name is emitted as "name" by luck.
-type Tag struct {
-    postCount int      // unexported -> dropped
-    Name      string   // no tag -> breaks on any rename
+// FORBIDDEN - ViewCount never appears; name is emitted as "name" by luck.
+type Record struct {
+    viewCount int    // unexported -> dropped
+    Name      string // no tag -> breaks on any rename
 }
 
 // REQUIRED - exported + explicit tag + omitempty where optional.
-type Tag struct {
-    PostCount int    `json:"post_count,omitempty"`
+type Record struct {
+    ViewCount int    `json:"view_count,omitempty"`
     Name      string `json:"name"`
 }
 ```
@@ -280,7 +298,7 @@ type loses the null/zero distinction - use `*int` / `*float64` (see
 [backend/http-api.md](../backend/http-api.md)).
 
 **Pin it**: byte-identical payload tests for stable shapes (see
-[backend/testing.md](./backend/testing.md)).
+[backend/testing.md](../backend/testing.md)).
 
 ---
 
@@ -294,3 +312,28 @@ storing a pointer to a reused buffer.
 
 **Fix**: same as loop variable capture - bind per iteration or copy the
 value.
+
+---
+
+## Nil map write
+
+**Symptom**: `panic: assignment to entry in nil map` - at the write site,
+not the declaration.
+
+**Cause**: `var m map[string]T` declares a nil map. Reads and len() are fine
+on a nil map; the first write panics. The zero-value `map` field of a struct
+that skipped its constructor has the same property.
+
+```go
+// FORBIDDEN - m is nil; reads work, this write panics.
+var m map[string]int
+m["k"] = 1
+
+// REQUIRED - make before write.
+m := make(map[string]int)
+m["k"] = 1
+```
+
+**Pin it**: the crash is loud, but it surfaces far from the declaration -
+a constructor test that exercises every exported method of a fresh zero
+value catches the struct-field variant before it ships.

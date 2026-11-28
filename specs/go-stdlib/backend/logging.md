@@ -20,10 +20,11 @@ slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Lev
 ```
 
 - stdlib `slog` is the only logging dependency. Structured by default:
-  `slog.Info("fetch failed", "tag", name, "err", err)` - key-value attrs, not
-  string concatenation.
-- **Never log through `fmt.Println` / `log.Println`** - unstructured, no
-  levels, and (worse) they write to stdout.
+  `slog.Info("record fetch failed", "id", id, "err", err)` - key-value attrs,
+  not string concatenation.
+- **Never log through `fmt.Println` / `log.Println`** - unstructured and no
+  levels. (`log.Println` defaults to stderr, but bypasses slog; `fmt.Println`
+  is the worse offender - it writes to stdout.)
 
 ---
 
@@ -35,9 +36,10 @@ only**. Any stray log line corrupts the stream and breaks the client
 immediately.
 
 ```go
-// REQUIRED - in server mode, route the std logger to stderr.
-log.SetOutput(os.Stderr)      // std "log" package
-slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
+// REQUIRED - in server mode, route the std logger to stderr; the slog
+// default from Logger Setup already targets stderr WITH the env level -
+// never re-create it with nil options (that silently drops LOG_LEVEL).
+log.SetOutput(os.Stderr) // std "log" package
 
 // FORBIDDEN - anything on stdout except protocol frames.
 fmt.Printf("starting server on %s\n", addr) // corrupts the stream
